@@ -57,6 +57,18 @@
 
   footer { text-align: center; padding: 0 0 40px; font-size: 12px; color: #555; letter-spacing: 0.05em; }
   .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ff8c00; margin: 0 4px; vertical-align: middle; }
+  .filters { max-width: 1000px; margin: 0 auto 24px; padding: 0 24px; display: flex; flex-direction: column; gap: 12px; }
+  .search { width: 100%; background: #16213e; border: 1px solid rgba(255,165,0,0.3); border-radius: 12px; padding: 12px 16px; color: #fff; font-size: 15px; font-family: 'Nunito', sans-serif; outline: none; }
+  .search:focus { border-color: #ffa500; }
+  .search::placeholder { color: #6b7280; }
+  .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .filter-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #777; margin-right: 4px; }
+  .chip { font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(255,165,0,0.3); background: transparent; color: #ffa500; cursor: pointer; transition: background 0.15s; }
+  .chip:hover { background: rgba(255,165,0,0.1); }
+  .chip.active { background: linear-gradient(135deg, #ff8c00, #ffd700); color: #1a1a2e; border-color: transparent; }
+  .count { font-size: 13px; color: #888; margin-left: auto; }
+  .no-result { display: none; text-align: center; color: #888; padding: 20px 24px 60px; }
+  .card.hidden { display: none; }
 </style>
 </head>
 <body>
@@ -71,9 +83,26 @@
 
 <div class="divider"></div>
 
+<div class="filters">
+  <input type="search" class="search" id="search" placeholder="🔎 Rechercher une appli (nom, sport, mot-clé…)" oninput="applyFilters()">
+  <div class="filter-row">
+    <span class="filter-label">Thème</span>
+    <button class="chip active" data-group="theme" data-value="all" onclick="setFilter(this)">Toutes</button>
+    <button class="chip" data-group="theme" data-value="eps" onclick="setFilter(this)">🏃 EPS</button>
+    <button class="chip" data-group="theme" data-value="tennis" onclick="setFilter(this)">🎾 Tennis</button>
+  </div>
+  <div class="filter-row">
+    <span class="filter-label">Accès</span>
+    <button class="chip active" data-group="lock" data-value="all" onclick="setFilter(this)">Toutes</button>
+    <button class="chip" data-group="lock" data-value="locked" onclick="setFilter(this)">🔒 Avec mot de passe</button>
+    <button class="chip" data-group="lock" data-value="open" onclick="setFilter(this)">🔓 Libre</button>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+
 <div class="grid">
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🎙️</div>
       <span class="lock-badge">🔒</span>
@@ -90,7 +119,7 @@
   </div>
 
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🔀</div>
       <span class="lock-badge">🔒</span>
@@ -105,7 +134,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/Partenaire-Adversaire/')">Ouvrir l'appli →</button>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🆚</div>
       <span class="lock-badge">🔒</span>
@@ -121,7 +150,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/matchs-mani-re/')">Ouvrir l'appli →</button>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">📅</div>
       <span class="lock-badge">🔒</span>
@@ -137,7 +166,7 @@
     <button class="card-btn" onclick="openModal('https://script.google.com/macros/s/AKfycbwcvvibt_8FYcnCQ4xQjjJWDtW64jYK1R9fiY53JkwOlNzZaYRZRblA_Vkq5_gpIGBIhw/exec')">Ouvrir l'appli →</button>
   </div>
 
-<div class="card">
+<div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">⛳</div>
       <span class="lock-badge">🔒</span>
@@ -153,7 +182,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/Disc-Golf/')">Ouvrir l'appli →</button>
   </div>
 
-<div class="card">
+<div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🥏</div>
       <span class="lock-badge">🔒</span>
@@ -170,7 +199,7 @@
   </div>
   
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">⚔️</div>
       <span class="lock-badge">🔒</span>
@@ -186,7 +215,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/qu-te/')">Ouvrir l'appli →</button>
   </div>
 
- <div class="card">
+ <div class="card" data-theme="tennis">
     <div class="card-top">
       <div class="card-icon">🎾</div>
       <span class="lock-badge">🔒</span>
@@ -202,7 +231,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/uts/')">Ouvrir l'appli →</button>
   </div>
 
-<div class="card">
+<div class="card" data-theme="tennis">
     <div class="card-top">
       <div class="card-icon">🎾</div>
       <span class="lock-badge">🔒</span>
@@ -218,7 +247,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/double/')">Ouvrir l'appli →</button>
   </div>
 
-<div class="card">
+<div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">✋</div>
       <span class="lock-badge">🔒</span>
@@ -234,7 +263,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/Appel-EPS/')">Ouvrir l'appli →</button>
   </div>
 
-<div class="card">
+<div class="card" data-theme="tennis">
     <div class="card-top">
       <div class="card-icon">🧑‍💼</div>
       <span class="lock-badge">🔒</span>
@@ -250,7 +279,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/Tennis-Manager/')">Ouvrir l'appli →</button>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🏃</div>
       <span class="lock-badge">🔒</span>
@@ -266,7 +295,7 @@
     <button class="card-btn" onclick="openModal('https://jwapps-eps.github.io/backyard/')">Ouvrir l'appli →</button>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="tennis">
     <div class="card-top">
       <div class="card-icon">🏆</div>
     </div>
@@ -281,7 +310,7 @@
     <a class="card-btn" href="https://jwapps-eps.github.io/rencontre-quipe/" target="_blank">Ouvrir l'appli →</a>
   </div>
   
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🏆</div>
     </div>
@@ -296,7 +325,7 @@
     <a class="card-btn" href="https://jwapps-eps.github.io/Ronde-Suisse/" target="_blank">Ouvrir l'appli →</a>
   </div>
 
-<div class="card">
+<div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">⏱️</div>
     </div>
@@ -313,7 +342,7 @@
 
   
 
-  <div class="card">
+  <div class="card" data-theme="tennis">
     <div class="card-top">
       <div class="card-icon">🎾</div>
     </div>
@@ -328,7 +357,7 @@
     <a class="card-btn" href="https://jwapps-eps.github.io/Tournoi-Consolante/" target="_blank">Ouvrir l'appli →</a>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">⏱</div>
     </div>
@@ -343,7 +372,7 @@
     <a class="card-btn" href="https://jwapps-eps.github.io/MaxiChrono/" target="_blank">Ouvrir l'appli →</a>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="tennis">
     <div class="card-top">
       <div class="card-icon">⚡</div>
     </div>
@@ -358,7 +387,7 @@
     <a class="card-btn" href="https://jwapps-eps.github.io/ATP/" target="_blank">Ouvrir l'appli →</a>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">📊</div>
     </div>
@@ -373,7 +402,7 @@
     <a class="card-btn" href="https://jwapps-eps.github.io/stats-EPS/" target="_blank">Ouvrir l'appli →</a>
   </div>
 
-  <div class="card">
+  <div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🏃</div>
     </div>
@@ -388,7 +417,7 @@
     <a class="card-btn" href="https://jwapps-eps.github.io/Demi-fond-sensation/" target="_blank">Ouvrir l'appli →</a>
   </div>
 
-<div class="card">
+<div class="card" data-theme="eps">
     <div class="card-top">
       <div class="card-icon">🏃</div>
     </div>
@@ -405,6 +434,8 @@
 
   
 </div>
+
+<p class="no-result" id="no-result">Aucune appli ne correspond. Essaie un autre mot ou clique sur « Toutes ».</p>
 
 <footer>
   <span class="dot"></span><span class="dot"></span><span class="dot"></span><br><br>
@@ -455,6 +486,40 @@
   document.getElementById("overlay").addEventListener("click", function(e) {
     if (e.target === this) closeModal();
   });
+
+  // ===== Tri / recherche des applis =====
+  // Pour classer une appli : mettre data-theme="eps" ou data-theme="tennis" sur sa <div class="card">.
+  const filters = { theme: "all", lock: "all" };
+
+  function normalize(t) {
+    return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function setFilter(btn) {
+    const group = btn.dataset.group;
+    filters[group] = btn.dataset.value;
+    document.querySelectorAll('.chip[data-group="' + group + '"]').forEach(b => b.classList.toggle("active", b === btn));
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q = normalize(document.getElementById("search").value.trim());
+    let visible = 0;
+    const cards = document.querySelectorAll(".grid .card");
+    cards.forEach(card => {
+      const locked = !!card.querySelector(".lock-badge");
+      const okTheme = filters.theme === "all" || card.dataset.theme === filters.theme;
+      const okLock = filters.lock === "all" || (filters.lock === "locked") === locked;
+      const okText = !q || normalize(card.textContent).includes(q);
+      const show = okTheme && okLock && okText;
+      card.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+    document.getElementById("count").textContent = visible + " / " + cards.length + " applis";
+    document.getElementById("no-result").style.display = visible ? "none" : "block";
+  }
+
+  applyFilters();
 </script>
 </body>
 </html>
