@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#000">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chrono CO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,8 +13,8 @@
    PICTURE: l'outil lui-même — grosses touches parcours, chronos vivants
    COLOUR and TYPE: orange balise #ff6a13, blanc, encre presque noire ; Barlow Condensed pour chiffres
    LAYOUT: barre d'onglets en bas, une colonne, cibles 48px+ */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--card:light-dark(#f4f2ef,#1e1e1e);--ink:light-dark(#151515,#f2f2f2);--mut:light-dark(#6b6b6b,#a5a5a5);--or:#ff6a13;--orD:light-dark(#d94f00,#ff8a3d);--ok:light-dark(#0f7b45,#4ad08a);--line:light-dark(#e2ded8,#333)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:light-dark(#fff,#000);--card:light-dark(#f4f2ef,#1a1a1a);--ink:light-dark(#151515,#f2f2f2);--mut:light-dark(#6b6b6b,#a5a5a5);--or:#ff6a13;--orD:light-dark(#d94f00,#ff8a3d);--ok:light-dark(#0f7b45,#4ad08a);--line:light-dark(#e2ded8,#333)}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
