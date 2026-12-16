@@ -65,6 +65,9 @@ textarea{min-height:140px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{min-width:48px;font-family:"Barlow Condensed";font-size:22px;padding:0 10px}
 .chips button.off{opacity:.35;text-decoration:line-through}
+.ctl{margin-top:12px}.ctl button{min-height:52px;font-size:18px}
+#stopall{background:#c62828;color:#fff}
+.pausebar{margin-top:12px;padding:10px 14px;border-radius:10px;background:#ff6a1326;border:1.5px solid var(--or);font-weight:600}
 .big{text-align:center;padding:10px 0}
 .big .num{font-size:64px;line-height:1}
 .pbtn.off{background:var(--card);color:var(--mut)}
@@ -133,6 +136,9 @@ const fmt=ms=>{if(ms<0)ms=0;const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=M
 const runsOf=()=>S.runs.filter(r=>r.cls===S.cur);
 const active=()=>runsOf().filter(r=>!r.end);
 const fin=r=>r.end&&!r.void;
+const P=()=>S.pause||(S.pause={});
+const paused=()=>P()[S.cur]||null;
+const el=r=>(r.end??(P()[r.cls]||Date.now()))-r.start-(r.pz||0);
 const nextNum=c=>c.students.reduce((m,s)=>Math.max(m,s.num||0),0)+1;
 const addSt=(c,n)=>c.students.push({id:uid(),name:n,num:nextNum(c)});
 const lbl=s=>s?('n°'+s.num+' '+s.name):'?';
@@ -156,18 +162,19 @@ V.course=()=>{
   const runs=runsOf(),act=active().sort((a,b)=>a.start-b.start);
   const st=c.students.slice().sort((a,b)=>a.num-b.num);
   const head=sel?`<h2>Départ groupé</h2><div class="bar"><button id="gx">Annuler</button><button class="pri" id="gp" ${sel.size?'':'disabled'}>Choisir le parcours (${sel.size})</button></div><p class="mut">Touche les numéros qui partent ensemble.</p>`
-    :`<div class="row" style="margin-top:14px"><h2 style="margin:0;flex:3 1 200px">Touche ton numéro</h2><button id="gs">Départ groupé</button></div>`;
-  return `${head}
+    :`<div class="row" style="margin-top:14px"><h2 style="margin:0;flex:3 1 200px">Touche ton numéro</h2><button id="gs" ${paused()?'disabled':''}>Départ groupé</button></div>`;
+  const ctl=(act.length||paused())&&!sel?`${paused()?'<div class="pausebar">⏸ Course en pause — les chronos sont figés</div>':''}<div class="row ctl"><button id="pz" class="${paused()?'pri':''}">${paused()?'▶ Reprendre':'⏸ Pause'}</button><button id="stopall">■ Arrêt</button></div>`:'';
+  return `${ctl}${head}
   <div class="nums">${st.map(s=>{const on=act.find(r=>r.s===s.id);
     if(sel)return `<button class="nb${sel.has(s.id)?' sel':''}" data-g="${s.id}" ${on?'disabled':''}>${s.num}${on?`<i>${pName(on.p)}</i>`:''}</button>`;const nd=new Set(runs.filter(r=>r.s===s.id&&fin(r)).map(r=>r.p)).size;
     return `<button class="nb${on?' on':''}${nd>=S.nP?' all':''}" data-n="${s.id}" aria-label="${esc(s.name)}">${s.num}${on?`<i>${pName(on.p)}</i>`:nd?`<i style="color:var(--ok)">${nd}</i>`:''}</button>`}).join('')}</div>
   <p class="mut">Orange = en course (lettre du parcours). Chiffre vert = parcours finis. Cadre vert = tout fini.</p>
   <h2>En course (${act.length})</h2>
-  ${act.length?act.map(r=>`<div class="run"><div class="who"><b>${esc(lbl(stu(r.s)))}</b><span class="tag">${pName(r.p)}</span></div><span class="num" data-t="${r.start}">${fmt(Date.now()-r.start)}</span></div>`).join(''):`<div class="empty">Personne en course.</div>`}`;
+  ${act.length?act.map(r=>`<div class="run"><div class="who"><b>${esc(lbl(stu(r.s)))}</b><span class="tag">${pName(r.p)}</span></div><span class="num" data-rid="${r.id}">${fmt(el(r))}</span></div>`).join(''):`<div class="empty">Personne en course.</div>`}`;
 };
 function pointsSheet(r,queue){
   const s=stu(r.s),left=queue?queue.length:0;
-  modal(`<h2>${esc(lbl(s))} — parcours ${pName(r.p)} <span class="mut">${fmt(r.end-r.start)}</span></h2>
+  modal(`<h2>${esc(lbl(s))} — parcours ${pName(r.p)} <span class="mut">${fmt(el(r))}</span></h2>
   ${queue?`<p class="mut">Encore ${left} après celui-ci.</p>`:''}
   <p><b>Combien de balises justes ?</b></p>
   <div class="pad">${Array.from({length:S.nB+1},(_,i)=>`<button data-pt="${i}"${r.pts===i?' class="pri"':''}>${i}</button>`).join('')}</div>
@@ -234,14 +241,15 @@ function groupPick(){
 function openPlayer(sid){
   const s=stu(sid),runs=runsOf(),on=runs.find(r=>r.s===sid&&!r.end);
   if(on){
-    modal(`<h2>${esc(lbl(s))}</h2><div class="big"><span class="tag" style="font-size:20px">Parcours ${pName(on.p)}</span><div class="num" data-t="${on.start}">${fmt(Date.now()-on.start)}</div></div>
+    modal(`<h2>${esc(lbl(s))}</h2><div class="big"><span class="tag" style="font-size:20px">Parcours ${pName(on.p)}</span><div class="num" data-rid="${on.id}">${fmt(el(on))}</div></div>
     <button class="pri" id="arr" style="width:100%;min-height:80px;font-size:24px">Arrivée</button>
     <div class="row" style="margin-top:10px"><button id="cx">Fermer</button><button class="danger" id="ann">Annuler le départ</button></div>`);
     $('cx').onclick=close;
-    $('arr').onclick=()=>{on.end=Date.now();save();close();render();toast(`n°${s.num} : ${pName(on.p)} en ${fmt(on.end-on.start)}`)};
+    $('arr').onclick=()=>{on.end=paused()||Date.now();save();close();render();toast(`n°${s.num} : ${pName(on.p)} en ${fmt(el(on))}`)};
     $('ann').onclick=()=>{S.runs=S.runs.filter(x=>x!==on);save();close();render();toast('Départ annulé')};
     return;
   }
+  if(paused())return toast('Course en pause : reprends avant un départ');
   const last=runs.filter(r=>r.s===sid&&fin(r)&&Date.now()-r.end<10*60e3).sort((a,b)=>b.end-a.end)[0];
   const draw=()=>{
     $('sheet').innerHTML=`<h2>${esc(lbl(s))} — choisis ton parcours</h2>
@@ -273,7 +281,7 @@ V.rank=()=>{
     let rs=runs.filter(r=>r.s===s.id);
     if(rkSel!=='G'){rs=rs.filter(r=>r.p===+rkSel);rs=rs.slice(-1)}
     const pts=rs.some(r=>r.pts!=null)?rs.reduce((a,r)=>a+(r.pts||0),0):null;
-    return {s,n:rs.length,pts,t:rs.reduce((a,r)=>a+r.end-r.start,0),miss:rs.filter(r=>r.pts==null).length}
+    return {s,n:rs.length,pts,t:rs.reduce((a,r)=>a+el(r),0),miss:rs.filter(r=>r.pts==null).length}
   }).filter(x=>x.n);
   const anyPts=rows.some(x=>x.pts!=null);
   rows.sort((a,b)=>anyPts&&(b.pts??-1)!==(a.pts??-1)?(b.pts??-1)-(a.pts??-1):rkSel==='G'&&b.n!==a.n?b.n-a.n:a.t-b.t);
@@ -289,7 +297,7 @@ V.rank=()=>{
 V.res=()=>{
   const c=cls();if(!c)return `<div class="empty">Aucune classe.</div>`;
   const runs=runsOf();
-  const cell=(s,p)=>{const on=runs.find(r=>r.s===s&&r.p===p&&!r.end);if(on)return `<td class="t go">en course</td>`;const f=runs.filter(r=>r.s===s&&r.p===p&&fin(r));const L=f[f.length-1];return `<td class="t">${L?fmt(L.end-L.start)+(L.pts!=null?` <span class="pts">${L.pts}pt</span>`:''):''}</td>`};
+  const cell=(s,p)=>{const on=runs.find(r=>r.s===s&&r.p===p&&!r.end);if(on)return `<td class="t go">en course</td>`;const f=runs.filter(r=>r.s===s&&r.p===p&&fin(r));const L=f[f.length-1];return `<td class="t">${L?fmt(el(L))+(L.pts!=null?` <span class="pts">${L.pts}pt</span>`:''):''}</td>`};
   const st=c.students.slice().sort((a,b)=>a.num-b.num);
   const hist=runs.filter(r=>r.end).sort((a,b)=>b.end-a.end);
   return `<h2>Tableau ${esc(c.name)}</h2><p class="mut">Temps et points par parcours. Touche les points dans l'historique pour les saisir ou corriger.</p>
@@ -298,12 +306,12 @@ V.res=()=>{
   ${missing().length?`<button class="pri" id="pq" style="width:100%;margin-top:12px;min-height:56px">Saisir les points manquants (${missing().length})</button>`:''}
   <div class="row" style="margin-top:12px"><button id="csv">Copier en CSV</button><button class="danger" id="clr">Effacer la séance</button></div>
   <h2>Historique</h2>
-  ${hist.length?hist.map(r=>`<div class="li"><span><b>${esc(lbl(stu(r.s)))}</b> <span class="tag">${pName(r.p)}</span> <button data-pts="${r.id}" style="min-height:36px;padding:0 10px" class="pts">${r.pts!=null?r.pts+' pts':'+ points'}</button> <span class="num" style="font-size:20px${r.void?';text-decoration:line-through;opacity:.5':''}">${fmt(r.end-r.start)}</span>${r.void?' <span class="mut">remplacé</span>':''}<br><span class="mut">${new Date(r.start).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} → ${new Date(r.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></span><button data-reopen="${r.id}">Reprendre</button><button class="danger" data-del="${r.id}">Suppr.</button></div>`).join(''):`<div class="empty">Aucun parcours terminé.</div>`}`;
+  ${hist.length?hist.map(r=>`<div class="li"><span><b>${esc(lbl(stu(r.s)))}</b> <span class="tag">${pName(r.p)}</span> <button data-pts="${r.id}" style="min-height:36px;padding:0 10px" class="pts">${r.pts!=null?r.pts+' pts':'+ points'}</button> <span class="num" style="font-size:20px${r.void?';text-decoration:line-through;opacity:.5':''}">${fmt(el(r))}</span>${r.void?' <span class="mut">remplacé</span>':''}<br><span class="mut">${new Date(r.start).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} → ${new Date(r.end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span></span><button data-reopen="${r.id}">Reprendre</button><button class="danger" data-del="${r.id}">Suppr.</button></div>`).join(''):`<div class="empty">Aucun parcours terminé.</div>`}`;
 };
 function csv(){
   const c=cls(),runs=runsOf();
   const lines=[['N°','Élève',...Array.from({length:S.nP},(_,i)=>['Temps '+pName(i),'Points '+pName(i)]).flat(),'Nb finis'].join(';')];
-  c.students.slice().sort((a,b)=>a.num-b.num).forEach(s=>{lines.push([s.num,s.name,...Array.from({length:S.nP},(_,i)=>{const L=runs.filter(r=>r.s===s.id&&r.p===i&&fin(r)).pop();return L?[fmt(L.end-L.start),L.pts??'']:['','']}).flat(),new Set(runs.filter(r=>r.s===s.id&&fin(r)).map(r=>r.p)).size].join(';'))});
+  c.students.slice().sort((a,b)=>a.num-b.num).forEach(s=>{lines.push([s.num,s.name,...Array.from({length:S.nP},(_,i)=>{const L=runs.filter(r=>r.s===s.id&&r.p===i&&fin(r)).pop();return L?[fmt(el(L)),L.pts??'']:['','']}).flat(),new Set(runs.filter(r=>r.s===s.id&&fin(r)).map(r=>r.p)).size].join(';'))});
   return lines.join('\n');
 }
 function copyText(t){const done=()=>toast('Copié — colle dans un tableur');try{navigator.clipboard.writeText(t).then(done,()=>showText(t))}catch(e){showText(t)}}
@@ -346,9 +354,20 @@ function render(){
   v.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>openPlayer(b.dataset.n));
   v.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const i=b.dataset.g;sel.has(i)?sel.delete(i):sel.add(i);render()});
   if($('gs'))$('gs').onclick=()=>{sel=new Set();render()};
+  if($('pz'))$('pz').onclick=()=>{const t=paused(),now=Date.now();
+    if(t){active().forEach(r=>r.pz=(r.pz||0)+now-t);delete P()[S.cur];toast('Course reprise')}else{P()[S.cur]=now;toast('Course en pause')}
+    save();render()};
+  if($('stopall'))$('stopall').onclick=()=>{const act=active();
+    modal(`<h2>Arrêter la course ?</h2><p>${act.length} élève${act.length>1?'s':''} encore en course.</p>
+    <button class="pri" id="sa1" style="width:100%;margin-bottom:8px">Arrêter et garder leurs temps</button>
+    <button class="danger" id="sa2" style="width:100%;margin-bottom:8px">Arrêter et annuler leurs courses</button>
+    <button id="cx" style="width:100%">Retour</button>`);
+    $('cx').onclick=close;
+    const end=keep=>{const t=paused()||Date.now();if(keep)act.forEach(r=>r.end=t);else{const x=new Set(act);S.runs=S.runs.filter(r=>!x.has(r))}delete P()[S.cur];save();close();render();toast(keep?'Course arrêtée, temps enregistrés':'Course arrêtée, départs annulés')};
+    $('sa1').onclick=()=>end(true);$('sa2').onclick=()=>end(false)};
   if($('gx'))$('gx').onclick=()=>{sel=null;render()};
   if($('gp'))$('gp').onclick=groupPick;
-  v.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{const r=S.runs.find(x=>x.id===b.dataset.stop);r.end=Date.now();save();render();toast(`${stu(r.s)?.name} : ${pName(r.p)} en ${fmt(r.end-r.start)}`,()=>{r.end=null})});
+  v.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{const r=S.runs.find(x=>x.id===b.dataset.stop);r.end=Date.now();save();render();toast(`${stu(r.s)?.name} : ${pName(r.p)} en ${fmt(el(r))}`,()=>{r.end=null})});
   v.querySelectorAll('[data-reopen]').forEach(b=>b.onclick=()=>{const r=S.runs.find(x=>x.id===b.dataset.reopen);if(r.void||runsOf().some(x=>x.s===r.s&&!x.end))return toast('Cet élève est déjà en course');r.end=null;save();render();toast('Chrono relancé (arrivée annulée)')});
   v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const r=S.runs.find(x=>x.id===b.dataset.del);S.runs=S.runs.filter(x=>x!==r);save();render();toast('Temps supprimé',()=>S.runs.push(r))});
   v.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editClass(b.dataset.edit));
@@ -368,7 +387,7 @@ function render(){
   if($('wipe'))$('wipe').onclick=()=>ask('Effacer toutes les classes et tous les temps ?',()=>{S={classes:[],nP:S.nP,style:S.style,runs:[],cur:null,view:'classes'};save();render()});
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{sel=null;S.view=b.dataset.v;save();render();scrollTo(0,0)});
-setInterval(()=>{const n=Date.now();document.querySelectorAll('[data-t]').forEach(e=>e.textContent=fmt(n-+e.dataset.t))},500);
+setInterval(()=>{document.querySelectorAll('[data-rid]').forEach(e=>{const r=S.runs.find(x=>x.id===e.dataset.rid);if(r)e.textContent=fmt(el(r))})},500);
 render();
 }
 </script>
