@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system
 h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
 header{background:var(--or);color:#fff;padding:14px max(4vw,14px);display:flex;align-items:center;gap:12px}
 header h1{margin:0;font-size:28px;line-height:1}
-header select{margin-left:auto;max-width:55%}
+header select{margin-left:auto;max-width:45%}
 .flag{width:30px;height:30px;flex:none}
 main{max-width:900px;margin:0 auto;padding:14px max(4vw,14px)}
 h2{font-size:24px;margin:18px 0 8px;line-height:1.1}
@@ -65,9 +65,10 @@ textarea{min-height:140px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{min-width:48px;font-family:"Barlow Condensed";font-size:22px;padding:0 10px}
 .chips button.off{opacity:.35;text-decoration:line-through}
-.ctl{margin-top:12px}.ctl button{min-height:52px;font-size:18px}
-#stopall{background:#c62828;color:#fff}
-.pausebar{margin-top:12px;padding:10px 14px;border-radius:10px;background:#ff6a1326;border:1.5px solid var(--or);font-weight:600}
+#hctl{display:flex;gap:6px;flex:none}
+#hctl button{min-height:40px;width:40px;padding:0;background:#0003;color:#fff;font-size:18px;border-radius:8px}
+#stopall{background:#c62828!important}
+header.pz{background:#555}
 .big{text-align:center;padding:10px 0}
 .big .num{font-size:64px;line-height:1}
 .pbtn.off{background:var(--card);color:var(--mut)}
@@ -103,7 +104,8 @@ td.go{color:var(--orD);font-weight:600}
 <body>
 <header>
   <svg class="flag" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" fill="#fff"/><path d="M2 2h26L2 28z" fill="#151515" opacity=".12"/><path d="M28 2v26H2z" fill="#ff6a13" stroke="#fff" stroke-width="2"/></svg>
-  <h1>Chrono CO</h1>
+  <h1 id="ht">Chrono CO</h1>
+  <div id="hctl"></div>
   <select id="cls" aria-label="Classe"></select>
 </header>
 <main id="view"></main>
@@ -162,9 +164,8 @@ V.course=()=>{
   const runs=runsOf(),act=active().sort((a,b)=>a.start-b.start);
   const st=c.students.slice().sort((a,b)=>a.num-b.num);
   const head=sel?`<h2>Départ groupé</h2><div class="bar"><button id="gx">Annuler</button><button class="pri" id="gp" ${sel.size?'':'disabled'}>Choisir le parcours (${sel.size})</button></div><p class="mut">Touche les numéros qui partent ensemble.</p>`
-    :`<div class="row" style="margin-top:14px"><h2 style="margin:0;flex:3 1 200px">Touche ton numéro</h2><button id="gs" ${paused()?'disabled':''}>Départ groupé</button></div>`;
-  const ctl=(act.length||paused())&&!sel?`${paused()?'<div class="pausebar">⏸ Course en pause — les chronos sont figés</div>':''}<div class="row ctl"><button id="pz" class="${paused()?'pri':''}">${paused()?'▶ Reprendre':'⏸ Pause'}</button><button id="stopall">■ Arrêt</button></div>`:'';
-  return `${ctl}${head}
+    :`<div class="row" style="margin:4px 0 8px"><h2 style="margin:0;flex:3 1 150px;font-size:20px">Touche ton numéro</h2><button id="gs" style="min-height:40px;flex:0 1 auto" ${paused()?'disabled':''}>Départ groupé</button></div>`;
+  return `${head}
   <div class="nums">${st.map(s=>{const on=act.find(r=>r.s===s.id);
     if(sel)return `<button class="nb${sel.has(s.id)?' sel':''}" data-g="${s.id}" ${on?'disabled':''}>${s.num}${on?`<i>${pName(on.p)}</i>`:''}</button>`;const nd=new Set(runs.filter(r=>r.s===s.id&&fin(r)).map(r=>r.p)).size;
     return `<button class="nb${on?' on':''}${nd>=S.nP?' all':''}" data-n="${s.id}" aria-label="${esc(s.name)}">${s.num}${on?`<i>${pName(on.p)}</i>`:nd?`<i style="color:var(--ok)">${nd}</i>`:''}</button>`}).join('')}</div>
@@ -348,13 +349,17 @@ V.set=()=>`<h2>Parcours</h2>
 
 function render(){
   renderCls();
+  const showC=S.view==='course'&&cls()&&(active().length||paused())&&!sel;
+  $('hctl').innerHTML=showC?`<button id="pz" aria-label="${paused()?'Reprendre':'Pause'}">${paused()?'▶':'⏸'}</button><button id="stopall" aria-label="Arrêt">■</button>`:'';
+  document.querySelector('header').classList.toggle('pz',!!paused());
+  $('ht').textContent=paused()?'⏸ PAUSE':'Chrono CO';
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.view));
   $('view').innerHTML=V[S.view]();
-  const v=$('view');
+  const v=$('view');bindHdr();
   v.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>openPlayer(b.dataset.n));
   v.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const i=b.dataset.g;sel.has(i)?sel.delete(i):sel.add(i);render()});
   if($('gs'))$('gs').onclick=()=>{sel=new Set();render()};
-  if($('pz'))$('pz').onclick=()=>{const t=paused(),now=Date.now();
+  function bindHdr(){if($('pz'))$('pz').onclick=()=>{const t=paused(),now=Date.now();
     if(t){active().forEach(r=>r.pz=(r.pz||0)+now-t);delete P()[S.cur];toast('Course reprise')}else{P()[S.cur]=now;toast('Course en pause')}
     save();render()};
   if($('stopall'))$('stopall').onclick=()=>{const act=active();
@@ -364,7 +369,7 @@ function render(){
     <button id="cx" style="width:100%">Retour</button>`);
     $('cx').onclick=close;
     const end=keep=>{const t=paused()||Date.now();if(keep)act.forEach(r=>r.end=t);else{const x=new Set(act);S.runs=S.runs.filter(r=>!x.has(r))}delete P()[S.cur];save();close();render();toast(keep?'Course arrêtée, temps enregistrés':'Course arrêtée, départs annulés')};
-    $('sa1').onclick=()=>end(true);$('sa2').onclick=()=>end(false)};
+    $('sa1').onclick=()=>end(true);$('sa2').onclick=()=>end(false)};}
   if($('gx'))$('gx').onclick=()=>{sel=null;render()};
   if($('gp'))$('gp').onclick=groupPick;
   v.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{const r=S.runs.find(x=>x.id===b.dataset.stop);r.end=Date.now();save();render();toast(`${stu(r.s)?.name} : ${pName(r.p)} en ${fmt(el(r))}`,()=>{r.end=null})});
