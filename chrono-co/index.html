@@ -75,7 +75,7 @@ textarea{min-height:140px}
 .sbtn.done small{color:var(--ok)}
 .sbtn:disabled{opacity:.45;cursor:not-allowed}
 nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{border-radius:0;background:none;min-height:62px;font-size:14px;color:var(--mut)}
+nav button{border-radius:0;background:none;min-height:62px;font-size:clamp(11px,3.3vw,14px);color:var(--mut);padding:0 2px;line-height:1.1;overflow-wrap:anywhere}
 nav button[aria-current=true]{color:var(--orD);box-shadow:inset 0 3px 0 var(--or)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
